@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 — 2026-12-08
+
+- Clone mode: apply a JSON backup to another BMS with a safe whitelist and read-back verification.
+- Report with per-parameter OK / MISMATCH / ERROR status; the batch is saved only when everything matches.
+- Cell-count and model checks before writing.
+- CLI: `--clone backup.json --addr ...` for automation.
+
 ## 1.0.0 — 2026-12-08
 
 First public release.

@@ -48,6 +48,29 @@ Most JBD tools are Android-only, or need a USB-UART cable. This one talks to the
 
 The last used device address is remembered in `settings.json` next to the executable.
 
+
+## Cloning a configuration to other units
+
+1. Take a backup from the reference BMS: **Backup…**.
+2. Connect to the target BMS and press **Clone…**.
+3. Pick the JSON, confirm the cell-count/model prompt and apply.
+
+Only the safe subset is written: cell and pack protection/release thresholds, charge/discharge currents, temperature limits, balancing, nominal capacity and the SOC voltage table. Every value is read back and shown in a report.
+
+Deliberately **not** copied: serial number, manufacture date, barcode, device name, cycle count, shunt resistance, cell count, NTC/function config, FET/LED settings and all calibration registers — those are per-board.
+
+The report marks each value `OK`, `MISMATCH` or `ERROR`. The batch is saved only if everything matches; otherwise nothing is saved, so you can fix the cause and retry. Cell count and model are compared before writing.
+
+About 30–60 seconds per unit. The BMS accepts one connection at a time; keep the battery at rest.
+
+For automation there is a CLI path:
+
+```bat
+BmsControl.exe --clone backup.json --addr AA:BB:CC:DD:EE:FF
+```
+
+It writes `clone_report.txt` and returns exit code `0` when all values matched.
+
 ## Safety
 
 This app writes real protection thresholds to a real battery. Please read this before changing anything.

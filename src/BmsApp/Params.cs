@@ -134,6 +134,22 @@ public static class Catalog
         P("barcode", 0xA2, "str", 1, "", "group.ident", "p.barcode"),
     };
 
+
+    public static readonly string[] CloneWhitelist =
+    {
+        "covp", "covp_rel", "cuvp", "cuvp_rel",
+        "povp", "povp_rel", "puvp", "puvp_rel",
+        "chgoc", "dsgoc",
+        "chgot", "chgot_rel", "chgut", "chgut_rel",
+        "dsgot", "dsgot_rel", "dsgut", "dsgut_rel",
+        "bal_start", "bal_window",
+        "design_cap",
+        "cap_100", "cap_80", "cap_60", "cap_40", "cap_20", "cap_0",
+        "dsg_rate",
+    };
+
+    public static bool IsCloneable(string name) => CloneWhitelist.Contains(name);
+
     public static string GroupOf(ParamDef p) =>
         p.Group.StartsWith("group.", StringComparison.Ordinal) ? Loc.T(p.Group) : p.Group;
 

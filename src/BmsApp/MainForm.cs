@@ -32,7 +32,7 @@ public sealed partial class MainForm : Form
     private readonly Label _errorLabel = new() { Dock = DockStyle.Fill, ForeColor = Color.FromArgb(153, 27, 27), AutoEllipsis = true };
     private readonly TabControl _tabs = new() { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 10) };
 
-    private Button _btnFind = null!, _btnConnect = null!, _btnDisconnect = null!, _btnRead = null!, _btnWrite = null!, _btnBackup = null!, _btnRestore = null!;
+    private Button _btnFind = null!, _btnConnect = null!, _btnDisconnect = null!, _btnRead = null!, _btnWrite = null!, _btnClone = null!, _btnBackup = null!, _btnRestore = null!;
     private Button _btnAddParam = null!, _btnRemoveParam = null!, _btnRaw = null!;
     private Label _filterLabel = null!;
     private Section _cellsSection = null!, _paramsSection = null!, _logSection = null!;
@@ -42,6 +42,8 @@ public sealed partial class MainForm : Form
     private bool _connected;
     private bool _changingLang;
     private string _connectedAddress = "";
+    private int _lastCellCount;
+    private string _lastModel = "";
 
     public MainForm(bool auto = false)
     {
@@ -106,9 +108,10 @@ public sealed partial class MainForm : Form
         _btnDisconnect = MakeButton(() => { Disconnect(); return Task.CompletedTask; });
         _btnRead = MakeButton(() => ReadAllAsync(), primary: true);
         _btnWrite = MakeButton(() => WriteChangesAsync(), primary: true);
+        _btnClone = MakeButton(() => CloneAsync());
         _btnBackup = MakeButton(() => { Backup(); return Task.CompletedTask; });
         _btnRestore = MakeButton(() => { Restore(); return Task.CompletedTask; });
-        flow.Controls.AddRange(new Control[] { _btnFind, _btnConnect, _btnDisconnect, _btnRead, _btnWrite, _btnBackup, _btnRestore });
+        flow.Controls.AddRange(new Control[] { _btnFind, _btnConnect, _btnDisconnect, _btnRead, _btnWrite, _btnClone, _btnBackup, _btnRestore });
         flow.Controls.Add(_lblLang);
         flow.Controls.Add(_langCombo);
         _langCombo.Items.AddRange(Loc.Languages.Select(l => (object)l.ToUpperInvariant()).ToArray());
@@ -274,6 +277,7 @@ public sealed partial class MainForm : Form
         _btnDisconnect.Text = Loc.T("btn.disconnect");
         _btnRead.Text = Loc.T("btn.read");
         _btnWrite.Text = Loc.T("btn.write");
+        _btnClone.Text = Loc.T("btn.clone");
         _btnBackup.Text = Loc.T("btn.backup");
         _btnRestore.Text = Loc.T("btn.restore");
         _btnAddParam.Text = Loc.T("btn.addparam");
@@ -356,6 +360,7 @@ public sealed partial class MainForm : Form
         _btnDisconnect.Enabled = !_busy && _connected;
         _btnRead.Enabled = !_busy && _connected;
         _btnWrite.Enabled = !_busy && _connected && changes;
+        _btnClone.Enabled = !_busy && _connected;
         _btnBackup.Enabled = !_busy && data;
         _btnRestore.Enabled = !_busy && data;
         _addr.Enabled = !_busy && !_connected;
@@ -363,6 +368,7 @@ public sealed partial class MainForm : Form
         _tip.SetToolTip(_btnRead, Loc.T(_connected ? "tip.read" : "tip.read.off"));
         _tip.SetToolTip(_btnWrite, Loc.T(!_connected ? "tip.read.off" : changes ? "tip.write" : "tip.write.nochanges"));
         _tip.SetToolTip(_btnFind, Loc.T(_connected ? "tip.find.off" : "tip.find"));
+        _tip.SetToolTip(_btnClone, Loc.T("tip.clone"));
         _tip.SetToolTip(_btnBackup, Loc.T(data ? "tip.backup" : "tip.backup.off"));
 
         StyleButton(_btnFind, primary: false);
@@ -370,6 +376,7 @@ public sealed partial class MainForm : Form
         StyleButton(_btnDisconnect, primary: false);
         StyleButton(_btnRead, primary: true);
         StyleButton(_btnWrite, primary: true);
+        StyleButton(_btnClone, primary: false);
         StyleButton(_btnBackup, primary: false);
         StyleButton(_btnRestore, primary: false);
 
@@ -481,7 +488,7 @@ public sealed partial class MainForm : Form
         var info = await ReadBasicAsync();
         var cells = await ReadCellsAsync(info.Cells);
         UpdateOverview(info, cells);
-        try { Log(Loc.F("log.model", await _bms.ReadDeviceNameAsync())); } catch { /* not critical */ }
+        try { _lastModel = await _bms.ReadDeviceNameAsync(); Log(Loc.F("log.model", _lastModel)); } catch { /* not critical */ }
     }
 
     private async Task ReadAllAsync()
@@ -518,6 +525,7 @@ public sealed partial class MainForm : Form
         _cardCap.Set(info.RemainingAh.ToString("0.00"), "Ah");
         _cardT.Set(info.Temps.Length > 0 ? info.Temps[0].ToString("0.0") : "—", "°C");
         _cellGrid.SetCells(cells);
+        _lastCellCount = cells.Length;
         if (cells.Length > 0)
         {
             int spread = cells.Max() - cells.Min();
@@ -620,6 +628,75 @@ public sealed partial class MainForm : Form
         await ReadAllAsync();
     }
 
+
+    private async Task CloneAsync()
+    {
+        using var dlg = new OpenFileDialog { Filter = "JSON|*.json", Title = Loc.T("clone.pick") };
+        if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+        Dictionary<string, string> backup;
+        int backupCells = 0;
+        string backupModel = "";
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(dlg.FileName, Encoding.UTF8));
+            if (!doc.RootElement.TryGetProperty("parameters", out var pars))
+            {
+                MessageBox.Show(this, Loc.T("msg.no_params"), Loc.T("msg.error_title"), MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            backup = pars.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString() ?? p.Value.ToString());
+            if (doc.RootElement.TryGetProperty("cellCount", out var cc) && cc.TryGetInt32(out int n)) backupCells = n;
+            if (doc.RootElement.TryGetProperty("deviceName", out var dn)) backupModel = dn.GetString() ?? "";
+        }
+        catch (Exception ex)
+        {
+            ShowError(FriendlyError(ex));
+            return;
+        }
+
+        var names = backup.Keys.Where(k => Catalog.IsCloneable(k) && Catalog.ByName(k) != null).ToList();
+        if (names.Count == 0)
+        {
+            MessageBox.Show(this, Loc.T("clone.nothing"), Loc.T("msg.error_title"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        await EnsureConnectedAsync();
+        var info = await ReadBasicAsync();
+        if (Math.Abs(info.Current) > 0.5)
+        {
+            MessageBox.Show(this, Loc.F("msg.write_blocked", info.Current.ToString("+0.00;-0.00")), Loc.T("msg.write_blocked_title"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+        if (backupCells > 0 && backupCells != info.Cells)
+        {
+            if (MessageBox.Show(this, Loc.F("clone.cell_mismatch", backupCells, info.Cells), Loc.T("msg.confirm_title"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                return;
+        }
+        if (!string.IsNullOrWhiteSpace(backupModel))
+        {
+            string targetModel = "";
+            try { targetModel = await _bms.ReadDeviceNameAsync(); } catch { /* ignore */ }
+            if (!string.IsNullOrWhiteSpace(targetModel) && !string.Equals(backupModel, targetModel, StringComparison.OrdinalIgnoreCase))
+            {
+                if (MessageBox.Show(this, Loc.F("clone.model_mismatch", backupModel, targetModel), Loc.T("msg.confirm_title"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                    return;
+            }
+        }
+        if (MessageBox.Show(this, Loc.F("clone.confirm", names.Count, _addr.Text), Loc.T("msg.confirm_title"), MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK)
+            return;
+
+        Log(Loc.F("clone.writing", names.Count));
+        var dict = names.ToDictionary(n => n, n => backup[n]);
+        var result = await _bms.ApplyParamsAsync(dict, new Progress<string>(Log));
+        bool ok = result.All(r => r.Status == "OK");
+        Log(Loc.T(ok ? "clone.saved" : "clone.notsaved"));
+        using var report = new CloneReportDialog(result, ok);
+        report.ShowDialog(this);
+        UpdateUiState();
+    }
+
     private void AddParam()
     {
         using var dlg = new ParamDialog();
@@ -657,6 +734,8 @@ public sealed partial class MainForm : Form
             created = DateTime.Now.ToString("s"),
             address = _addr.Text,
             info = _cellsInfo.Text,
+            cellCount = _lastCellCount,
+            deviceName = _lastModel,
             parameters = values,
             catalog = Catalog.Items,
         };

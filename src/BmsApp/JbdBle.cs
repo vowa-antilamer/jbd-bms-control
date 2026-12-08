@@ -356,6 +356,51 @@ public sealed class JbdBle : IDisposable
         }
     }
 
+
+    public sealed record ParamApplyResult(string Name, string Backup, string Actual, string Status);
+
+    public async Task<List<ParamApplyResult>> ApplyParamsAsync(
+        IReadOnlyDictionary<string, string> values, IProgress<string>? log = null)
+    {
+        var results = new List<ParamApplyResult>();
+        bool allOk = true;
+        await EnterFactoryAsync();
+        try
+        {
+            foreach (var kv in values)
+            {
+                var p = Catalog.ByName(kv.Key);
+                if (p == null)
+                {
+                    results.Add(new ParamApplyResult(kv.Key, kv.Value, "", "SKIP"));
+                    continue;
+                }
+                try
+                {
+                    await WriteRawAsync(p.RegValue, Catalog.Encode(p, kv.Value));
+                    var actual = Catalog.Decode(p, await ReadRawAsync(p.RegValue));
+                    bool ok = !Catalog.IsChanged(p, kv.Value, actual);
+                    results.Add(new ParamApplyResult(p.Name, kv.Value, actual, ok ? "OK" : "MISMATCH"));
+                    if (!ok) allOk = false;
+                }
+                catch (Exception ex)
+                {
+                    results.Add(new ParamApplyResult(p.Name, kv.Value, "", "ERROR: " + ex.Message));
+                    allOk = false;
+                }
+                var last = results[^1];
+                log?.Report($"{last.Name}: {last.Backup} -> {last.Actual} {last.Status}");
+            }
+            await ExitFactoryAsync(save: allOk);
+        }
+        catch
+        {
+            try { await ExitFactoryAsync(save: false); } catch { /* ignore */ }
+            throw;
+        }
+        return results;
+    }
+
     public void Dispose()
     {
         try

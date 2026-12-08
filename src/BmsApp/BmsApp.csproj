@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
@@ -12,9 +12,9 @@
     <CodePage>65001</CodePage>
     <AssemblyName>BmsControl</AssemblyName>
     <RootNamespace>BmsApp</RootNamespace>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <Version>1.1.0</Version>
+    <FileVersion>1.1.0.0</FileVersion>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
     <Product>JBD BMS Control</Product>
     <Description>Windows app for JBD / Jiabaida BMS over Bluetooth LE</Description>
     <Copyright>Copyright (c) 2026 JBD BMS Control contributors</Copyright>

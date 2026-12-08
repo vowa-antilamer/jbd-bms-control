@@ -173,5 +173,21 @@
   "p.cuvp_high": "Hardware cell UV protection",
   "p.mfg_name": "Manufacturer",
   "p.device_name": "Model",
-  "p.barcode": "Barcode"
+  "p.barcode": "Barcode",
+  "btn.clone": "Clone…",
+  "clone.pick": "Choose a backup JSON",
+  "clone.nothing": "The backup contains no cloneable parameters.",
+  "clone.confirm": "Apply {0} parameters to {1}?\n\nOnly protection, current, temperature, balancing, capacity and SOC table values are copied.",
+  "clone.cell_mismatch": "The backup was taken from a {0}-cell pack, the target has {1} cells. Continue?",
+  "clone.model_mismatch": "Backup model “{0}” differs from target “{1}”. Continue?",
+  "clone.writing": "Clone: writing {0} parameters…",
+  "clone.saved": "All parameters match and were saved.",
+  "clone.notsaved": "Some parameters failed or did not match — nothing was saved. Fix the cause and retry.",
+  "clone.report": "Clone report",
+  "clone.col.param": "Parameter",
+  "clone.col.backup": "From backup",
+  "clone.col.actual": "Actual",
+  "clone.col.status": "Status",
+  "dlg.close": "Close",
+  "tip.clone": "Apply settings from a JSON backup to the connected BMS"
 }
