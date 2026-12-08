@@ -24,13 +24,26 @@ Most JBD tools are Android-only, or need a USB-UART cable. This one talks to the
 
 *Parameter table with groups, search and editable values.*
 
+
+## Downloads
+
+Two builds are published for every release:
+
+| Build | Contents | Size | Needs .NET |
+|---|---|---|---|
+| `JBD-BMS-Control-*-win-x64-framework.zip` | `BmsControl.exe` + `lang/` — 3 files | ~6.5 MB | **.NET 8 Desktop Runtime** |
+| `JBD-BMS-Control-*-win-x64.zip` | portable folder | ~76 MB | nothing, runtime is bundled |
+
+The framework build is a single executable. Install the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) once, unpack the zip and run `BmsControl.exe`. The self-contained build is for machines where installing .NET is not possible.
+
 ## Requirements
 
-**To run the prebuilt release**
+**To run a prebuilt release**
 
 - Windows 10 version 2004 (build 19041) or newer, x64.
 - A Bluetooth LE adapter.
-- Nothing else — the `.NET 8` runtime is bundled in the release archive.
+- Framework build: the .NET 8 Desktop Runtime installed (one-time, ~55 MB download).
+- Self-contained build: nothing else, the runtime is bundled.
 
 **To build from source**
 
