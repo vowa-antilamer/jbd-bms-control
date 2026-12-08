@@ -1,0 +1,14 @@
+bin/
+obj/
+dist/
+dist_*/
+out/
+*.user
+*.suo
+.vs/
+settings.json
+params.json
+*.log
+selftest.txt
+crash.txt
+release/
